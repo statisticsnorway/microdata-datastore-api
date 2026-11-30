@@ -48,7 +48,7 @@ def get_datasets_in_directory(
     is_archived: bool = False,
 ) -> list[InputDirectoryTarFile]:
     datasets = []
-    invalid_tar_files = 0
+    invalid_tar_errors = []
 
     for item in os.listdir(dir_path):
         dataset_name, ext = os.path.splitext(item)
@@ -59,20 +59,21 @@ def get_datasets_in_directory(
         item_path = dir_path / item
         try:
             if ext == ".tar" and tarfile.is_tarfile(item_path):
-                tar = tarfile.open(item_path)
-                tar_file = InputDirectoryTarFile(
-                    dataset_name=dataset_name,
-                    has_data=_has_data(tar),
-                    has_metadata=_has_metadata(tar, dataset_name),
-                    is_archived=is_archived,
-                )
+                with tarfile.open(item_path) as tar:
+                    tar_file = InputDirectoryTarFile(
+                        dataset_name=dataset_name,
+                        has_data=_has_data(tar),
+                        has_metadata=_has_metadata(tar, dataset_name),
+                        is_archived=is_archived,
+                    )
                 if tar_file.has_metadata:
                     datasets.append(tar_file)
-        except ReadError:
-            invalid_tar_files += 1
-            continue
-    if invalid_tar_files > 1:
-        logger.warning("Found invalid tar files in input directory")
+        except ReadError as e:
+            invalid_tar_errors.append(f"{item_path}: {e}")
+
+    if invalid_tar_errors:
+        logger.warning("\n".join(invalid_tar_errors))
+
     return datasets
 
 
