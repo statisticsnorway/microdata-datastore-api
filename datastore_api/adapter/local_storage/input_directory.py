@@ -49,10 +49,13 @@ def get_datasets_in_directory(
 ) -> list[InputDirectoryTarFile]:
     datasets = []
     invalid_tar_errors = []
+    in_progress_tar_files = []
 
     for item in os.listdir(dir_path):
         dataset_name, ext = os.path.splitext(item)
         if dataset_name in filter_out:
+            if ext == ".tar":
+                in_progress_tar_files.append(str(dir_path / item))
             continue
         if not _validate_dataset_name(dataset_name):
             continue
@@ -71,6 +74,11 @@ def get_datasets_in_directory(
         except ReadError as e:
             invalid_tar_errors.append(f"{item_path}: {e}")
 
+    if in_progress_tar_files:
+        logger.info(
+            "Filtered out tar files with jobs in progress:\n"
+            + "\n".join(in_progress_tar_files)
+        )
     if invalid_tar_errors:
         logger.warning("\n".join(invalid_tar_errors))
 
