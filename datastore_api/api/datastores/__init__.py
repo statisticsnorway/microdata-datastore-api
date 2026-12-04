@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from datastore_api.adapter import db
 from datastore_api.adapter.auth.dependencies import (
     authorize_api_key,
+    authorize_data_administrator,
     authorize_datastore_provisioner,
 )
 from datastore_api.adapter.db.models import Datastore, UserInfo
@@ -82,6 +83,17 @@ async def get_datastore_directory(
     datastore_id: int = Depends(get_datastore_id),
 ) -> str:
     return db_client.get_datastore(datastore_id).directory
+
+
+@router.get(
+    "/{datastore_rdn}/bump-enabled",
+    dependencies=[Depends(authorize_data_administrator)],
+)
+async def get_bump_enabled(
+    db_client: db.DatabaseClient = Depends(db.get_database_client),
+    datastore_id: int = Depends(get_datastore_id),
+) -> bool:
+    return db_client.get_datastore(datastore_id).bump_enabled
 
 
 @router.put(
