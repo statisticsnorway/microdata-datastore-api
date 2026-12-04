@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from datastore_api.adapter import db
 from datastore_api.adapter.auth.dependencies import (
     authorize_api_key,
+    authorize_data_administrator,
     authorize_datastore_provisioner,
 )
 from datastore_api.adapter.db.models import Datastore, UserInfo
@@ -54,7 +55,14 @@ def mock_auth_deps():
 
 
 @pytest.fixture
-def client(mock_db_client, mock_auth_deps):
+def mock_admin_auth_deps():
+    return {
+        "data_administrator": Mock(return_value=None),
+    }
+
+
+@pytest.fixture
+def client(mock_db_client, mock_auth_deps, mock_admin_auth_deps):
     app.dependency_overrides[db.get_database_client] = lambda: mock_db_client
     app.dependency_overrides[dependencies.get_datastore_id] = lambda: 1
     app.dependency_overrides[authorize_datastore_provisioner] = lambda: (
@@ -63,6 +71,9 @@ def client(mock_db_client, mock_auth_deps):
     app.dependency_overrides[authorize_api_key] = lambda: mock_auth_deps[
         "api_key"
     ]()
+    app.dependency_overrides[authorize_data_administrator] = lambda: (
+        mock_admin_auth_deps["data_administrator"]()
+    )
     yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()
 
@@ -171,3 +182,19 @@ def test_update_bump_enabled_datastore_not_found(client, mock_db_client):
         json={"bumpEnabled": False},
     )
     assert response.status_code == 404
+
+
+def test_get_bump_enabled(client, mock_admin_auth_deps):
+    response = client.get("/datastores/no.dev.test/bump-enabled")
+    mock_admin_auth_deps["data_administrator"].assert_called_once()
+    assert response.status_code == 200
+    assert response.json() is False
+
+
+def test_get_bump_enabled_true(client, mock_db_client):
+    mock_db_client.get_datastore.side_effect = lambda _: DATASTORE.model_copy(
+        update={"bump_enabled": True}
+    )
+    response = client.get("/datastores/no.dev.test/bump-enabled")
+    assert response.status_code == 200
+    assert response.json() is True
