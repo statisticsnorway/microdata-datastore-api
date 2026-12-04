@@ -228,6 +228,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
   /datastores/{datastore_rdn}/bump-enabled:
+    get:
+      summary: Get Bump Enabled
+      operationId: get_bump_enabled_datastores__datastore_rdn__bump_enabled_get
+      parameters:
+      - name: datastore_rdn
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Datastore Rdn
+      - name: authorization
+        in: cookie
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Authorization
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: boolean
+                title: Response Get Bump Enabled Datastores  Datastore Rdn  Bump Enabled
+                  Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
     put:
       summary: Update Bump Enabled
       operationId: update_bump_enabled_datastores__datastore_rdn__bump_enabled_put
