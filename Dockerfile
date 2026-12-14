@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13.13-trixie-slim@sha256:30ec12669a921f9bc865bac187cd8fe402d9ef79f88a9d1c2caec8ab41af1705 AS builder
+FROM ghcr.io/astral-sh/uv:0.13.15-trixie-slim@sha256:2f16e3053e49ebb0289451eee8f645979427a6dadeb4e3e50e37257026513363 AS builder
 
 WORKDIR /app
 COPY pyproject.toml uv.lock /app/
@@ -12,7 +12,7 @@ RUN groupadd --gid 180291 microdata \
     && useradd --uid 180291 --gid microdata microdata
 
 # Production image
-FROM gcr.io/distroless/python3-debian13:nonroot@sha256:a776eb5b6be753e3b29c1c45ddb7c4f1c1f813c35089f9598686d2b3b2e984ec
+FROM gcr.io/distroless/python3-debian13:nonroot@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0
 ARG COMMIT_ID
 ENV COMMIT_ID=$COMMIT_ID
 
